@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl" id="htmlRoot">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Attendance System | ELAROUUI</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- الشريط العلوي -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-icon">📊</span>
+        <h1
+          data-ar="نظام حضور وانصراف الموظفين"
+          data-en="Employee Attendance System"
+        >
+          نظام حضور وانصراف الموظفين
+        </h1>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- زر تحميل ملف الإكسل الأصلي -->
+        <a
+          href="../Excel-VBA/Attendance_System.xlsm"
+          download
+          class="btn btn-outline"
+          data-ar="📥 تحميل نسخة Excel VBA"
+          data-en="📥 Download Excel VBA"
+        >
+          📥 تحميل نسخة Excel VBA
+        </a>
+
+        <!-- زر تبديل اللغة -->
+        <button id="langBtn" class="btn btn-lang" onclick="toggleLanguage()">
+          🌐 English
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- شريط الفلترة وإضافة موظف -->
+      <section class="controls-bar">
+        <div class="date-selectors">
+          <div class="input-group">
+            <label for="monthSelect" data-ar="الشهر:" data-en="Month:"
+              >الشهر:</label
+            >
+            <select id="monthSelect"></select>
+          </div>
+          <div class="input-group">
+            <label for="yearSelect" data-ar="السنة:" data-en="Year:"
+              >السنة:</label
+            >
+            <select id="yearSelect"></select>
+          </div>
+        </div>
+
+        <button
+          class="btn btn-primary"
+          onclick="openEmployeeModal()"
+          data-ar="➕ إضافة موظف جديد"
+          data-en="➕ Add New Employee"
+        >
+          ➕ إضافة موظف جديد
+        </button>
+      </section>
+
+      <!-- بطاقات الإحصائيات -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span
+            class="stat-title"
+            data-ar="إجمالي الموظفين"
+            data-en="Total Employees"
+            >إجمالي الموظفين</span
+          >
+          <strong class="stat-value" id="totalEmployees">0</strong>
+        </div>
+        <div class="stat-card present">
+          <span
+            class="stat-title"
+            data-ar="إجمالي أيام الحضور (Pre)"
+            data-en="Total Present (Pre)"
+            >إجمالي أيام الحضور (Pre)</span
+          >
+          <strong class="stat-value" id="totalPresent">0</strong>
+        </div>
+        <div class="stat-card absent">
+          <span
+            class="stat-title"
+            data-ar="إجمالي أيام الغياب (Aps)"
+            data-en="Total Absent (Aps)"
+            >إجمالي أيام الغياب (Aps)</span
+          >
+          <strong class="stat-value" id="totalAbsent">0</strong>
+        </div>
+        <div class="stat-card">
+          <span
+            class="stat-title"
+            data-ar="نسبة الالتزام"
+            data-en="Attendance Rate"
+            >نسبة الالتزام</span
+          >
+          <strong class="stat-value orange-text" id="attendanceRate">0%</strong>
+        </div>
+      </section>
+
+      <!-- دليل الألوان والاختصارات -->
+      <div class="legend-bar">
+        <span class="legend-item"
+          ><i class="dot pre"></i>
+          <span
+            data-ar="حاضر (Pre) - اضغط للتغيير"
+            data-en="Present (Pre) - Click to toggle"
+            >حاضر (Pre) - اضغط للتغيير</span
+          ></span
+        >
+        <span class="legend-item"
+          ><i class="dot aps"></i>
+          <span data-ar="غائب (Aps)" data-en="Absent (Aps)"
+            >غائب (Aps)</span
+          ></span
+        >
+        <span class="legend-item"
+          ><i class="dot sun"></i>
+          <span
+            data-ar="عطلة أسبوعية (الأحد - مقفل)"
+            data-en="Weekend (Sunday - Locked)"
+            >عطلة أسبوعية (الأحد - مقفل)</span
+          ></span
+        >
+      </div>
+
+      <!-- حاوية الجدول الشهري المتجاوب -->
+      <section class="table-wrapper">
+        <table class="attendance-table" id="attendanceTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <!-- نافذة إضافة / تعديل موظف (Modal) -->
+    <div class="modal-overlay" id="employeeModal">
+      <div class="modal-box">
+        <h2
+          id="modalTitle"
+          data-ar="إضافة موظف جديد"
+          data-en="Add New Employee"
+        >
+          إضافة موظف جديد
+        </h2>
+        <form id="employeeForm">
+          <input type="hidden" id="editIndex" value="-1" />
+
+          <div class="form-group">
+            <label for="empId" data-ar="الرقم الوظيفي" data-en="Employee ID"
+              >الرقم الوظيفي</label
+            >
+            <input type="text" id="empId" required placeholder="EMP-101" />
+          </div>
+
+          <div class="form-group">
+            <label for="empName" data-ar="الاسم الكامل" data-en="Full Name"
+              >الاسم الكامل</label
+            >
+            <input
+              type="text"
+              id="empName"
+              required
+              placeholder="أحمد العروي"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="empRole" data-ar="الوظيفة" data-en="Job Title"
+              >الوظيفة</label
+            >
+            <input
+              type="text"
+              id="empRole"
+              required
+              placeholder="مطور واجهات"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button
+              type="submit"
+              class="btn btn-primary"
+              data-ar="حفظ البيانات"
+              data-en="Save"
+            >
+              حفظ البيانات
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="closeEmployeeModal()"
+              data-ar="إلغاء"
+              data-en="Cancel"
+            >
+              إلغاء
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="js/script.js"></script>
+  </body>
+</html>
